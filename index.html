@@ -42,7 +42,7 @@ nav button.sel{color:var(--a)}
 nav svg{display:block;margin:0 auto 2px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tm{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:580px;margin:auto;background:var(--a);color:#111;border-radius:18px;padding:8px 14px;z-index:6}
 #tm[hidden]{display:none}#tm b{font:700 1.7rem Sora,sans-serif;flex:1}#tm button{background:#111;color:#fff}
-@media(min-width:900px){body{padding-left:220px}main{max-width:1100px;padding:40px}nav{right:auto;top:0;width:220px;flex-direction:column;justify-content:flex-start;gap:4px;padding:28px 12px;border-right:1px solid var(--ln)}nav button{flex:0;display:flex;gap:12px;align-items:center;font-size:.95rem;padding:10px;max-width:none}nav svg{margin:0}#tm{left:240px;bottom:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.grid .c{margin:0}}
+@media(min-width:900px){body{padding-left:220px}main{max-width:1100px;padding:40px 40px 220px}nav{right:auto;top:0;width:220px;flex-direction:column;justify-content:flex-start;gap:4px;padding:28px 12px;border-right:1px solid var(--ln)}nav button{flex:0;display:flex;gap:12px;align-items:center;font-size:.95rem;padding:10px;max-width:none}nav svg{margin:0}#tm{left:240px;bottom:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.grid .c{margin:0}}
 </style>
 </head>
 <body>
@@ -113,20 +113,20 @@ const [y,m]=month.split('-').map(Number),mw=db.workouts.filter(w=>w.date.startsW
 const H=habit();return head+`<div class="c"><p class="mu">${L('Ten tydzień','This week')}: ${H.week}/${H.g} (${Math.min(100,Math.round(H.week/H.g*100))}%). ${L('Tygodnie z celem z rzędu','Goal weeks in a row')}: ${H.run}, ${L('najdłużej','longest')}: ${H.long}.</p><div class="row">${b('mon','‹',-1)}<h3 class="f" style="text-align:center">${new Date(y,m-1,1).toLocaleDateString(L('pl-PL','en-GB'),{month:'long',year:'numeric'})}</h3>${b('mon','›',1)}</div><p class="mu">${L('Treningi','Workouts')}: ${mw.length}, ${mw.reduce((a,w)=>a+(+w.duration||0),0)} min, ${W(mw.reduce((a,w)=>a+tot(w),0))} ${VU()}</p><div class="cal">${L('Pn Wt Śr Cz Pt So Nd','Mo Tu We Th Fr Sa Su').split(' ').map(d=>`<span class="mu">${d}</span>`).join('')}${'<span></span>'.repeat(off)}${[...Array(new Date(y,m,0).getDate())].map((_,i)=>{const d=month+'-'+String(i+1).padStart(2,'0');return b('day',i+1+(mw.some(w=>w.date==d)?' ✓':''),d,(d==sel?'on ':'')+(mw.some(w=>w.date==d)?'tr':''))}).join('')}</div></div><h2>${date(sel)}</h2>${db.workouts.filter(w=>w.date==sel).map(item).join('')}${b('start','+ '+L('Dodaj trening w tym dniu','Add workout on this day'),'@'+sel,'p')}`}
 let exName='',rg='0',ef='',et='';
 const e1=q=>q.reps>=1&&q.reps<=12&&q.weight>0?q.weight*(1+q.reps/30):0;
-const top=(a,f)=>a.reduce((m,x)=>f(x)>(m?f(m):0)?x:m,null);
+const maxBy=(a,f)=>a.reduce((m,x)=>f(x)>(m?f(m):0)?x:m,null);
 const setT=q=>q?W(q.weight)+' '+U()+' × '+num(+q.reps):'–';
 const runs=(n,l)=>l.flatMap(w=>w.exercises.filter(e=>e.name==n&&done(e).length).map(e=>({w,e})));
 function exercise(){const n=exName,lim=new Date();lim.setDate(lim.getDate()-rg);const all=runs(n,sorted()),h=all.filter(({w})=>rg=='c'?(!ef||w.date>=ef)&&(!et||w.date<=et):rg=='0'||w.date>=day(lim));
 const sets=h.flatMap(({w,e})=>done(e).map(q=>({...q,d:w.date})));
-const rec=(t,f,u)=>{const q=top(sets,f);return q?`<p>${t}: <b>${num(f(q)*u)}</b> <span class="mu">${setT(q)}, ${date(q.d)}</span></p>`:''};
-const best=top(h,x=>vol(x.e));
+const rec=(t,f,u)=>{const q=maxBy(sets,f);return q?`<p>${t}: <b>${num(f(q)*u)}</b> <span class="mu">${setT(q)}, ${date(q.d)}</span></p>`:''};
+const best=maxBy(h,x=>vol(x.e));
 const ch=(t,f)=>`<div class="c"><h3>${t}</h3>${chart(h.map(x=>f(done(x.e))))}</div>`;
 return `${b('exb','‹ '+L('Wróć','Back'),'','g')}<h1>${esc(n)}</h1><select data-k="rg" aria-label="${L('Zakres','Range')}">${opts([[7,'7 '+L('dni','days')],[30,'30 '+L('dni','days')],[90,'3 '+L('mies.','months')],[180,'6 '+L('mies.','months')],[365,'12 '+L('mies.','months')],[0,L('Cały okres','All time')],['c',L('Własny','Custom')]],rg)}</select>${rg=='c'?`<div class="row">${inp('ef',ef,'od','type="date"')}${inp('et',et,'do','type="date"')}</div>`:''}
 ${h.length?`<p class="mu">${L('Liczba wykonań','Sessions')}: ${h.length}</p><div class="grid">${ch(L('Maks. ciężar','Max weight'),a=>W(Math.max(...a.map(q=>q.weight))))}${ch(L('Powtórzenia','Reps'),a=>a.reduce((t,q)=>t+ +q.reps,0))}${ch(L('Objętość','Volume'),a=>W(a.reduce((t,q)=>t+q.weight*q.reps,0)))}${ch(L('Szacowany 1RM','Estimated 1RM'),a=>W(Math.max(...a.map(e1))))}</div>
 <div class="c"><h3>${L('Rekordy w okresie','Records in range')}</h3>${rec(L('Ciężar','Weight'),q=>q.weight,K())}${rec(L('Powtórzenia','Reps'),q=>+q.reps,1)}${rec(L('Objętość serii','Set volume'),q=>q.weight*q.reps,K())}${rec(L('Szacowany 1RM','Estimated 1RM'),e1,K())}${best?`<p>${L('Objętość w sesji','Session volume')}: <b>${W(vol(best.e))}</b> <span class="mu">${date(best.w.date)}</span></p>`:''}</div>
 <div class="c"><h3>${L('Najlepsze serie','Best sets')}</h3>${[...sets].sort((a,z)=>e1(z)-e1(a)||z.weight-a.weight).slice(0,5).map(q=>`<p>${setT(q)} <span class="mu">${date(q.d)}${q.rir!==''&&q.rir!=null?', RIR '+esc(q.rir):''}${q.rpe?', RPE '+esc(q.rpe):''}</span></p>`).join('')}</div>
 ${[...h].reverse().map(({w,e})=>`<div class="c"><h3>${date(w.date)}, ${esc(w.name)}</h3><p class="mu">${txt(e)}</p>${compare(e,w)}</div>`).join('')}`:`<p class="mu">${L('Brak danych w tym zakresie.','No data in this range.')}</p>`}`}
-function report(w){const old=before(w),ex=w.exercises.filter(e=>done(e).length),best=top(ex.flatMap(e=>done(e).map(q=>({...q,n:e.name}))),e1);
+function report(w){const old=before(w),ex=w.exercises.filter(e=>done(e).length),best=maxBy(ex.flatMap(e=>done(e).map(q=>({...q,n:e.name}))),e1);
 const recs=ex.flatMap(e=>{const p=runs(e.name,old).flatMap(x=>done(x.e));if(!p.length)return [];const out=[];for(const [t,f] of [[L('ciężar','weight'),q=>q.weight],['1RM*',e1]])if(Math.max(...done(e).map(f))>Math.max(...p.map(f)))out.push(e.name+': '+t);if(vol(e)>Math.max(...runs(e.name,old).map(x=>vol(x.e))))out.push(e.name+': '+L('objętość','volume'));return out});
 const ch=ex.map(e=>{const p=lastEx(e.name,old);return p&&{n:e.name,d:vol(e)-vol(p)}}).filter(Boolean).sort((a,z)=>z.d-a.d);
 const gr={};ex.forEach(e=>{if(e.ss)(gr[e.ss]=gr[e.ss]||[]).push(e.name)});const rt=w.rating||{};
