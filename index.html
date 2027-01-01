@@ -608,6 +608,10 @@ document.body?.classList.toggle('typing',on);document.documentElement.style.setP
 window.visualViewport?.addEventListener('resize',dock);window.visualViewport?.addEventListener('scroll',dock);
 document.addEventListener('focusin',ev=>{dock();if(document.body?.classList.contains('typing')&&ev.target.matches('input,textarea'))setTimeout(()=>ev.target.scrollIntoView({block:'center'}),300)});
 document.addEventListener('focusout',()=>setTimeout(dock,80));
+// iOS can leave bottom panels stranded mid-screen after the keyboard closes: nudge the page so they are laid out again
+function repin(){if(document.activeElement?.matches?.('input,textarea,select'))return;const y=window.scrollY;window.scrollTo(0,y>0?y-1:y+1);window.scrollTo(0,y);document.documentElement.style.setProperty('--kb','0px')}
+for(const ms of [250,700])document.addEventListener('focusout',()=>setTimeout(repin,ms));
+let vvh=window.visualViewport?.height||0;window.visualViewport?.addEventListener('resize',()=>{const h=window.visualViewport.height;if(h-vvh>120)setTimeout(repin,60);vvh=h});
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>render());
 const calm=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const anim=(el,frames,ms,delay=0)=>!calm()&&el?.animate?.(frames,{duration:ms,delay,easing:'cubic-bezier(.2,.9,.3,1.25)',fill:'backwards'});
