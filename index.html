@@ -133,6 +133,16 @@ nav button.sel svg{animation:hop .35s ease-out}@keyframes hop{50%{transform:tran
 .heat{display:grid;grid-template-rows:repeat(7,16px);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:12px 0}.heat i{border-radius:4px;background:var(--s2)}.heat .l1{background:color-mix(in srgb,var(--a) 30%,var(--s2))}.heat .l2{background:color-mix(in srgb,var(--a) 50%,var(--s2))}.heat .l3{background:color-mix(in srgb,var(--a) 75%,var(--s2))}.heat .l4{background:var(--a)}.heat .fut{opacity:.35}
 .heat.k{display:inline-grid;grid-template-rows:12px;grid-auto-columns:12px;margin:0}
 .mo>summary{list-style:none;color:var(--a)}.mo>summary:after{content:" ▾"}
+/* app shell: only the content scrolls, so iOS has no page scroll that can strand the bottom panels */
+html,html:root{height:100%;overflow:hidden;padding:0}
+body{position:fixed;top:0;left:0;right:0;height:100%;height:100dvh;min-height:0;margin:0;overflow:hidden}
+@media(display-mode:standalone){body{height:100vh}}
+body main#app{position:absolute;inset:0;max-width:none;margin:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,calc((100% - 600px)/2)) 260px}
+:root[data-den=compact] body main#app{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+body nav,body #tm{position:absolute}
+@media(min-width:900px){body{padding-left:0}body main#app{left:220px;padding:40px max(40px,calc((100% - 1100px)/2)) 220px}}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 </style>
 </head>
 <body>
@@ -609,7 +619,8 @@ window.visualViewport?.addEventListener('resize',dock);window.visualViewport?.ad
 document.addEventListener('focusin',ev=>{dock();if(document.body?.classList.contains('typing')&&ev.target.matches('input,textarea'))setTimeout(()=>ev.target.scrollIntoView({block:'center'}),300)});
 document.addEventListener('focusout',()=>setTimeout(dock,80));
 // iOS can leave bottom panels stranded mid-screen after the keyboard closes: nudge the page so they are laid out again
-function repin(){if(document.activeElement?.matches?.('input,textarea,select'))return;const y=window.scrollY;window.scrollTo(0,y>0?y-1:y+1);window.scrollTo(0,y);document.documentElement.style.setProperty('--kb','0px')}
+function toTop(){const m=$('#app');if(m)m.scrollTop=0;window.scrollTo?.(0,0)}
+function repin(){if(document.activeElement?.matches?.('input,textarea,select'))return;const y=window.scrollY;window.scrollTo(0,y?0:1);window.scrollTo(0,0);document.documentElement.style.setProperty('--kb','0px')}
 for(const ms of [250,700])document.addEventListener('focusout',()=>setTimeout(repin,ms));
 let vvh=window.visualViewport?.height||0;window.visualViewport?.addEventListener('resize',()=>{const h=window.visualViewport.height;if(h-vvh>120)setTimeout(repin,60);vvh=h});
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>render());
@@ -642,7 +653,7 @@ document.onclick=async ev=>{if(mi>=0&&!ev.target.closest('.ddw')){mi=-1;document
 const el=ev.target.closest('button');if(!el)return;const{a,i,v,t}=el.dataset;
 if(a=='next'){next();return}
 if(t){const x=db.timer;if(!x)return;if(t=='15'||t=='-15'){const left=x.left||Math.ceil((x.end-Date.now())/1000);setRest(Math.max(1,left+ +t))}else if(t=='def'){const e=db.plans.find(p=>p.id==db.active?.planId)?.exercises.find(e=>e.name==x.name);if(e){e.rest=x.total;el.textContent=L('Zapisano','Saved')}else el.textContent=L('Brak szablonu','No template')}else if(t=='skip')db.timer=null;else if(t=='reset')rest(x.total,x.name);else if(x.left){x.end=Date.now()+x.left*1000;x.left=0}else x.left=Math.max(1,Math.ceil((x.end-Date.now())/1000));save();tick();return}
-if(v){view=v;open=armed=err=exName=eid=ced='';cat=false;wm=false;render();scrollTo(0,0);return}if(!a)return;
+if(v){view=v;open=armed=err=exName=eid=ced='';cat=false;wm=false;render();toTop();return}if(!a)return;
 if(['del','delex','delset','delw','rst','delauto','cdel','bwdel','evdel','stoff','drop','import','wipe','pdel','prm'].includes(a)&&armed!=a+i){armed=a+i;const k=$('#bk')?.value;render();if(k)$('#bk').value=k;return}
 armed=err='';let top0=false;const w=db.active,[x,y]=String(i).split('.').map(Number);let top=false;
 if(a=='open'){open=i;top=true}if(a=='back'){open='';top=true}
@@ -681,7 +692,7 @@ if(old)db.plans[db.plans.indexOf(old)]=p;else db.plans.push(p);src.planId=p.id;e
 if(a=='ston'){const q=db.profile.st||{};if(!$('#agree').checked||!q.sex||!(q.bw>0)){err=L('Wybierz płeć, wpisz masę ciała i zaznacz zgodę.','Choose sex, enter bodyweight and tick consent.');top=true}else q.consent=true}
 if(a=='stoff')delete db.profile.st;
 if(a=='fav'){const f=favs();db.profile.favs=f.includes(i)?f.filter(n=>n!=i):[...f,i]}
-if(a=='ics'){if(!ics(i)){err=L('Nie ma czego eksportować.','Nothing to export.');render();scrollTo(0,0)}return}
+if(a=='ics'){if(!ics(i)){err=L('Nie ma czego eksportować.','Nothing to export.');render();toTop()}return}
 if(a=='wm'){wm=!wm;top0=true}
 if(a=='wgu'||a=='wgd'){const l=db.settings.widgets,n=l.indexOf(i),m=n+(a=='wgu'?-1:1);if(n>=0&&m>=0&&m<l.length)[l[n],l[m]]=[l[m],l[n]]}
 if(a=='bwadd'){const kg=+$('#bwv').value.replace(',','.')/K(),d=$('#bwd').value;if(!(kg>=20&&kg<=400)||!d||d>day())err=L('Podaj prawidłową masę i datę nie z przyszłości.','Enter a valid weight and a date not in the future.');else{db.bodyMeasurements=db.bodyMeasurements.filter(q=>q.date!=d).concat({id:uid(),date:d,weight:kg});const st=db.profile.st;if(st?.consent&&BM().at(-1).date==d)st.bw=kg}if(err)top=true}
@@ -733,7 +744,7 @@ if(a=='bkl')db.lastBackup=Date.now()-11*864e5;
 if(a=='export'){const q=$('#bk');q.value=JSON.stringify(db);q.select();try{await navigator.clipboard.writeText(q.value);db.lastBackup=Date.now();save();el.textContent=L('Skopiowano','Copied')}catch(e){el.textContent=L('Skopiuj ręcznie','Copy manually')}return}
 if(a=='import'){snapshot();try{const d=JSON.parse($('#bk').value);if(!valid(d))throw 0;const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'.before-import.bak',old);db=migrate({...d,timer:null});locked=false;plan=null}catch(e){err=L('To nie jest poprawna kopia.','Not a valid backup.');top=true}}
 if(a=='wipe'){snapshot();db=fresh();locked=false;plan=null}
-save();if(a=='finish'&&!db.active)snapshot();render();tick();effects(a,i);if(a=='menu')document.querySelector('.dd')?.scrollIntoView?.({block:'nearest'});if(top||top0)scrollTo(0,0)};
+save();if(a=='finish'&&!db.active)snapshot();render();tick();effects(a,i);if(a=='menu')document.querySelector('.dd')?.scrollIntoView?.({block:'nearest'});if(top||top0)toTop()};
 document.oninput=ev=>{if(ev.target.id=='cq'){cq=ev.target.value;$('#cl').innerHTML=catList();translate($('#cl'));return}const{k}=ev.target.dataset;if(!k)return;const v=ev.target.value,[t,i,j,f]=k.split('.'),n=Math.max(0,+String(v).replace(',','.')||0);
 if(k=='pick')pick=v;
 else if(k=='se')se=v;
